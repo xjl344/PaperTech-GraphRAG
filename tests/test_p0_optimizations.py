@@ -17,6 +17,7 @@ from papertech.workflow import Workflow
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@unittest.skipUnless((ROOT / 'data/extracted').exists(), 'requires local extracted corpus')
 class P0OptimizationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

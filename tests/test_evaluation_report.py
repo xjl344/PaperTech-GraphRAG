@@ -28,6 +28,7 @@ class EvaluationReportTests(unittest.TestCase):
         self.assertEqual(result['input_tokens'], 0)
         self.assertEqual(result['statuses'], {'partial': 1, 'refused': 1})
 
+    @unittest.skipUnless((ROOT / 'data/extracted').exists() and (ROOT / 'artifacts/reports/stage-4/runs/4981b3a1a81b49f1a47e3bd8022275cc/summary.json').exists(), 'requires local extracted corpus and frozen v1 run')
     def test_historical_aggregates_match_the_frozen_v1_report(self):
         from papertech.corpus import load_corpus
         from papertech.evaluation_datasets import load_benchmark

@@ -98,6 +98,7 @@ class TestProductionAndHoldout(unittest.TestCase):
             self.assertEqual(len(called), 2)
             lt.close()
 
+    @unittest.skipUnless((ROOT / 'data/extracted').exists() and (ROOT / 'data/embeddings.sqlite3').exists(), 'requires local extracted corpus and embeddings')
     def test_workbench_factory_defaults_offline_safe(self):
         wf = Workflow.for_workbench(ROOT, {}, backend='offline', query_mode='none', rerank=False)
         try:
@@ -112,6 +113,7 @@ class TestProductionAndHoldout(unittest.TestCase):
         finally:
             wf.close()
 
+    @unittest.skipUnless((ROOT / 'data/extracted').exists(), 'requires local extracted corpus')
     def test_holdout_benchmark_specs_integrity(self):
         _, _, chunks = load_corpus(ROOT)
         cmap = {c['chunk_id']: c for c in chunks}

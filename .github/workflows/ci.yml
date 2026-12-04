@@ -1,0 +1,63 @@
+name: CI Regression & Docker Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests-and-monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-rag.txt
+            requirements-pdf.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-rag.txt -r requirements-pdf.txt
+
+      - name: Syntax check core modules & scripts
+        env:
+          PYTHONPATH: src
+        run: |
+          python -X utf8 -m py_compile app.py src/papertech/*.py scripts/stage2.py scripts/monitor.py scripts/eval-stage4.py
+
+      - name: Run self-contained unit test suite (zero API keys)
+        env:
+          PYTHONPATH: src
+        run: |
+          python -X utf8 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Smoke test monitoring CLI & Prometheus export
+        env:
+          PYTHONPATH: src
+        run: |
+          python -X utf8 scripts/monitor.py status --skip-neo4j
+          python -X utf8 scripts/monitor.py prometheus --skip-neo4j | grep -q "papertech_up"
+
+  docker-build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config -q
+
+      - name: Verify Dockerfile builds cleanly
+        run: docker build -t papertech-graphrag:ci .

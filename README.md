@@ -24,11 +24,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run.ps1 -Task ask 
 # 3) 常驻交互对话（预热一次 GPU 重排器，连续提问更快；/exit 退出）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run.ps1 -Task chat -QueryMode cloud
 
-# 4) 运行全部 221 条本地单元测试（不产生云端调用）
+# 4) 运行全部 224 条本地单元测试（不产生云端调用）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run.ps1 -Task test-all
 ```
 
-> 网页端（[app.py](app.py)）左侧边栏可随时开关：向量来源（云端/本地/仅全文）、本地 GPU 重排、云端查询规划器、QA-Graph + 14 篇方法卡导航、前提核验；主界面支持展示前提核验表、查询规划与方法卡命中槽位、图路径、`[E#:q#]` 逐字核验引文与原文证据定位。
+> 网页端（[app.py](app.py)）面向终端用户提供极简学术问答界面（只展示回答、上标引用与原文来源）；后端检索开关、系统运行监控与知识图谱复核均收在侧边栏底部的「开发者模式」中（默认关闭）。
+
+## Docker 容器化部署、CI 自动回归与系统监控
+
+- **Docker 一键编排**（[Dockerfile](Dockerfile)、[.dockerignore](.dockerignore)、[docker-compose.yml](docker-compose.yml)）：
+  - 编排 `neo4j`（5.26 Community + 健康检查 + 数据卷）+ `app`（Streamlit 工作台 `127.0.0.1:8501`）+ `monitor`（健康检查与 Prometheus 指标端点 `127.0.0.1:9108`）；镜像构建严格排除 `.env`、本地缓存与原始 PDF。
+  ```powershell
+  # 确保 Docker Desktop 已启动，且根目录下已有 .env（可从 .env.example 复制填写）
+  docker compose up --build -d
+  # 网页：http://127.0.0.1:8501  |  健康检查：http://127.0.0.1:9108/health  |  Prometheus：http://127.0.0.1:9108/metrics
+  ```
+- **CI 自动回归**（[.github/workflows/ci.yml](.github/workflows/ci.yml)）：
+  - 每次 `push` / `PR` 到 `main` 自动执行：Python 3.12 语法检查、零密钥自包含单元测试回归、监控 CLI/Prometheus 冒烟，以及 `docker compose config` 校验与 `Dockerfile` 构建验证。
+- **监控与告警**（[src/papertech/monitoring.py](src/papertech/monitoring.py)、[scripts/monitor.py](scripts/monitor.py)）：
+  - 直接聚合本地 `data/rag.sqlite3` 与 `data/live-traces.sqlite3` 及 Neo4j 探针，输出健康状态、请求错误率/引用失败率、P50/P95 阶段耗时、Token 用量、LangSmith 待补传队列与确定性阈值告警；同时内置于 `app.py` 的「开发者模式 → 系统运行监控」。
+  ```powershell
+  # 查看全量历史监控汇总 JSON / Prometheus 指标 / 启动本地 HTTP 监控端点
+  python -X utf8 scripts/monitor.py status --window-hours 0
+  python -X utf8 scripts/monitor.py prometheus --window-hours 0
+  python -X utf8 scripts/monitor.py serve --port 9108
+  ```
 
 ## 阶段 1：快速运行（PDF 解析与冻结语料）
 

@@ -496,9 +496,30 @@ for turn_idx, turn in enumerate(st.session_state.history):
             st.download_button('导出 JSON', json.dumps(result, ensure_ascii=False, indent=2),
                                file_name=f"{result['request_id']}.json", mime='application/json', key=f'dl_{turn_idx}')
 
-# Developer-only KG review console (hidden for end users)
+# Developer-only Monitoring & KG review console (hidden for end users)
 if dev_mode:
     st.divider()
+    with st.expander('开发者：系统运行监控与健康检查（最近 24h）', expanded=False):
+        from papertech.monitoring import collect_metrics, evaluate_alerts, health_check
+        h = health_check(ROOT, cfg, check_neo4j=True)
+        m = collect_metrics(ROOT, window_hours=24)
+        alerts = evaluate_alerts(h, m)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric('整体健康', h['status'])
+        c2.metric('24h 请求数', m['requests_total'])
+        c3.metric('24h 墙钟 P95', f"{m['wall_p95']:.2f}s" if m['wall_p95'] is not None else 'N/A')
+        c4.metric('LangSmith 待补传', m['trace_outbox']['pending'])
+        if alerts:
+            for al in alerts:
+                st.warning(f"[{al['severity']}] {al['message']}")
+        else:
+            st.success('当前无触发告警。')
+        if m['stages']:
+            st.markdown('**阶段耗时分布（秒）**')
+            st.dataframe([dict(阶段=k, 次数=v['count'], P50=v['p50'], P95=v['p95']) for k, v in m['stages'].items()],
+                         use_container_width=True, hide_index=True)
+        st.json(dict(health=h['components'], statuses=m['statuses'], tokens=m['tokens']), expanded=False)
+
     with st.expander('开发者：知识图谱抽取进度与人工复核', expanded=False):
         from papertech.kg import KGLedger
         ledger = KGLedger(ROOT)

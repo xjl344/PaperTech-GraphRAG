@@ -35,6 +35,7 @@ class FakeClient:
         self.updated.append(example_id)
 
 
+@unittest.skipUnless((ROOT / 'data/extracted').exists(), 'requires local extracted corpus')
 class QuestionDetailTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

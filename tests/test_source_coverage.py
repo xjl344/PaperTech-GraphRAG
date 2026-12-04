@@ -11,6 +11,7 @@ from papertech.evidence_context import assemble
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@unittest.skipUnless((ROOT / 'data/extracted').exists(), 'requires local extracted corpus')
 class SourceCoverageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
