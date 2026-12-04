@@ -104,6 +104,26 @@ class MonitoringTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
 
+    def test_load_benchmark_accepts_lf_checkout_of_crlf_frozen_hash_but_rejects_edits(self):
+        import hashlib
+        from papertech.evaluation_datasets import load_benchmark
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bdir = root / 'artifacts/eval/stage-4/benchmark-test-eol'
+            bdir.mkdir(parents=True)
+            crlf_bytes = b'{\r\n  "version": "benchmark-test-eol",\r\n  "cases": []\r\n}\r\n'
+            lf_bytes = crlf_bytes.replace(b'\r\n', b'\n')
+            expected = hashlib.sha256(crlf_bytes).hexdigest()
+            (bdir / 'benchmark.json').write_bytes(lf_bytes)
+            (bdir / 'benchmark.sha256').write_text(expected + '\n', encoding='utf-8')
+            bench, digest, _ = load_benchmark(root, 'benchmark-test-eol')
+            self.assertEqual(bench['version'], 'benchmark-test-eol')
+            self.assertEqual(digest, expected)
+            # Real content modification must still raise benchmark_modified
+            (bdir / 'benchmark.json').write_bytes(lf_bytes.replace(b'[]', b'[1]'))
+            with self.assertRaisesRegex(ValueError, 'benchmark_modified'):
+                load_benchmark(root, 'benchmark-test-eol')
+
 
 if __name__ == '__main__':
     unittest.main()
