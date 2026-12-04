@@ -57,6 +57,7 @@ class MechanismPilotTests(unittest.TestCase):
         self.assertEqual(len(entities),2);self.assertEqual(edges[0]['review_status'],'pending')
         self.assertEqual(edges[0]['chunk_id'],'c1');self.assertEqual(edges[0]['evidence_quote'],'The Retriever contains a graph encoder.')
 
+    @unittest.skipUnless((ROOT / 'data/extracted').exists(), 'requires local extracted corpus')
     def test_selected_pilot_contains_exactly_three_papers_and_eligible_chunks(self):
         _,papers,chunks=selected_corpus(ROOT)
         self.assertEqual(len(papers),3)
@@ -67,6 +68,7 @@ class MechanismPilotTests(unittest.TestCase):
         self.assertEqual(len(chunks),120)
         self.assertTrue(all(c['content_kind']!='references' and c['relation_extraction_eligible'] for c in chunks))
 
+    @unittest.skipUnless((ROOT / 'data/extracted').exists(), 'requires local extracted corpus')
     def test_smoke_samples_are_substantive_and_context_is_bounded(self):
         _,_,chunks=selected_corpus(ROOT)
         samples=smoke_chunks(chunks)

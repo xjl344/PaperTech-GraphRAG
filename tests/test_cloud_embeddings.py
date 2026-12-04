@@ -18,6 +18,7 @@ from papertech.providers import ProviderError, Providers
 
 class CloudEmbeddingTests(unittest.TestCase):
     def setUp(self):
+        (ROOT / '.cache').mkdir(parents=True, exist_ok=True)
         self.temp = tempfile.TemporaryDirectory(dir=ROOT / '.cache')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
